@@ -67,7 +67,7 @@ public class Robot extends LoggedRobot {
       case REAL:
         // Running on a real robot, log to a USB stick ("/U/logs")
         if (recordingDirectory == null) {
-          Logger.addDataReceiver(new WPILOGWriter());
+          Logger.addDataReceiver(new WPILOGWriter("/U/logs"));
         } else {
           // Explicit experimental opt-in selects one file writer, avoiding duplicate USB writes.
           addTestHubRecording(recordingDirectory);
