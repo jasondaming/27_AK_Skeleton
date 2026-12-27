@@ -27,7 +27,7 @@ Not a subsystem: logging and identity for the team's robot-test-hub. All of it o
 | :--- | :--- | :--- |
 | Build identity | `build.gradle`, `util/HubIdentity`, `util/HubConfiguration` | git/source/config hashes recorded as metadata |
 | Status | `util/TestHubStatus` | `/Telemetry/TestHub/Status`, robot/boot/run identity |
-| Rotating recording | `hub/RotatingLogReceiver` | Opt-in `-Dfrc.testHubRecordingDir=<abs path>`; otherwise REAL logs to `/U/logs` |
+| Rotating recording | `hub/RotatingLogReceiver` | Opt-in `-Dfrc.testHubRecordingDir=<abs path>`; otherwise REAL logs compressed `.wpilogxz` files to `/U/logs` |
 | Note markers | `hub/TestHubMarkers` | Opt-in `-Dfrc.testHubMarkersEnabled=true` |
 | Practice counters | `hub/PracticeEvents` | `PracticeEvents.record("Action")` logs `PracticeEvents/<Action>Count`; not called yet |
 | Replay | `Constants.simMode`, `replayLog` task | `-Dfrc.replay=true`; `./gradlew replayLog -PreplayLog=<log>` (no GUI) |

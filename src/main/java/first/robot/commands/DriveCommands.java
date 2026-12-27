@@ -27,7 +27,7 @@ import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.trajectory.TrapezoidProfile;
 import org.wpilib.math.util.MathUtil;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.system.Timer;
 
 public class DriveCommands {
@@ -83,9 +83,10 @@ public class DriveCommands {
                   linearVelocity.getX() * drive.getMaxLinearSpeedMetersPerSec(),
                   linearVelocity.getY() * drive.getMaxLinearSpeedMetersPerSec(),
                   omega * drive.getMaxAngularSpeedRadPerSec());
+          // 2027 field frame: +X points toward the blue wall, so blue drivers face -X.
           boolean isFlipped =
               MatchState.getAlliance().isPresent()
-                  && MatchState.getAlliance().get() == Alliance.RED;
+                  && MatchState.getAlliance().get() == Alliance.BLUE;
           drive.runVelocity(
               (speeds)
                   .toRobotRelative(
@@ -136,7 +137,7 @@ public class DriveCommands {
                       omega);
               boolean isFlipped =
                   MatchState.getAlliance().isPresent()
-                      && MatchState.getAlliance().get() == Alliance.RED;
+                      && MatchState.getAlliance().get() == Alliance.BLUE;
               drive.runVelocity(
                   (speeds)
                       .toRobotRelative(
@@ -277,7 +278,7 @@ public class DriveCommands {
                           "\tWheel Radius: "
                               + formatter.format(wheelRadius)
                               + " meters, "
-                              + formatter.format(Units.metersToInches(wheelRadius))
+                              + formatter.format(UnitConversions.metersToInches(wheelRadius))
                               + " inches");
                     })));
   }

@@ -296,7 +296,7 @@ public final class RotatingLogReceiver implements LogDataReceiver {
   @Override
   public void putTable(LogTable table) {
     if (!running) return;
-    long timestamp = table.getTimestamp();
+    long timestamp = table.getTimestampNanos();
     try {
       drainHashes();
       String newRobot = table.get("RealMetadata/RobotId", "");
@@ -521,7 +521,7 @@ public final class RotatingLogReceiver implements LogDataReceiver {
                 + HubIdentity.quote(entry.getProperty("sha256"))
                 + ",\"created_at\":"
                 + HubIdentity.quote(entry.getProperty("created_at"))
-                + ",\"format\":\"wpilog\",\"format_profile\":\"wpilib-2027.0.0-alpha-7_akit-27.0.0-alpha-6\"");
+                + ",\"format\":\"wpilog\",\"format_profile\":\"wpilib-2027.1-1.0-beta_akit-27.0.0-beta-1\"");
     out.append(",\"size_bytes\":").append(entry.getProperty("size_bytes", "null"));
     for (String field : new String[] {"start_monotonic_ns", "end_monotonic_ns"})
       out.append(",\"")

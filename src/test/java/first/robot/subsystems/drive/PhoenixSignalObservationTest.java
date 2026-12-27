@@ -9,7 +9,7 @@ import java.lang.reflect.Field;
 import org.junit.jupiter.api.Test;
 import org.littletonrobotics.junction.LogTable;
 import org.wpilib.math.geometry.Rotation2d;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 
 /** Pure invented SDK observations; these tests construct no device or CAN bus. */
 class PhoenixSignalObservationTest {
@@ -97,7 +97,7 @@ class PhoenixSignalObservationTest {
     var turn = new PhoenixSignalObservation.Tracker().observe(sample(.125, 99.8), 100, 100.02);
     drive.writeDrive(source);
     turn.writeTurn(source);
-    source.driveVelocityRadPerSec = Units.rotationsToRadians(drive.sample().rawValue());
+    source.driveVelocityRadPerSec = UnitConversions.rotationsToRadians(drive.sample().rawValue());
     source.turnPosition = Rotation2d.fromRotations(turn.sample().rawValue());
     assertTrue(source.phoenixDriveVelocityStatusOk);
     assertFalse(source.driveConnected); // Existing debounced connection remains untouched.

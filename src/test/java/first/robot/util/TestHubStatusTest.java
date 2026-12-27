@@ -59,7 +59,7 @@ class TestHubStatusTest {
     assertTrue(json.contains("\"active_segment_id\":null"));
     assertTrue(
         replay
-            .json(false, "hash", 1, "segment-123")
+            .json(false, "hash", 1, "segment-123", "writing")
             .contains("\"active_segment_id\":\"segment-123\""));
   }
 

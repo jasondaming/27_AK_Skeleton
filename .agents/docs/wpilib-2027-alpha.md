@@ -4,6 +4,9 @@
 - Target Runtime: Java 25
 - Canonical Package Root: `org.wpilib.*` (Replaces legacy `edu.wpi.first.*`)
 - Version in use: see the GradleRIO version in `build.gradle` and `vendordeps/*.json`.
+- Since 2027.1-1.0-beta: run the simulator with `./gradlew run` (`simulateJava` was removed). The field
+  origin is the field centre with +X toward the blue wall, so driver-relative flips apply to BLUE.
+  PathPlannerLib, ChoreoLib and PhotonLib have no compatible release yet.
 
 ---
 

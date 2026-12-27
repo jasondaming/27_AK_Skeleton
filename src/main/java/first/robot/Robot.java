@@ -7,11 +7,15 @@
 
 package first.robot;
 
+import com.ctre.phoenix6.SignalLogger;
 import first.robot.hub.RecordingOptions;
 import first.robot.hub.RotatingLogReceiver;
 import first.robot.hub.TestHubMarkers;
 import first.robot.util.TestHubStatus;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.LogFileUtil;
 import org.littletonrobotics.junction.LoggedRobot;
@@ -34,7 +38,12 @@ public class Robot extends LoggedRobot {
   private RobotContainer robotContainer;
 
   private RotatingLogReceiver testHubRecording;
+  private WPILOGWriter wpilogWriter;
   private TestHubMarkers testHubMarkers;
+
+  /** Directory for Phoenix .hoot files, which AdvantageKit copies into the active log. */
+  private static final String VENDOR_LOG_DIRECTORY = "/home/systemcore/logs/";
+
   private final TestHubStatus hubStatus =
       new TestHubStatus(
           () -> robotContainer == null ? "unavailable" : robotContainer.getSelectedAutoName());
@@ -67,7 +76,11 @@ public class Robot extends LoggedRobot {
       case REAL:
         // Running on a real robot, log to a USB stick ("/U/logs")
         if (recordingDirectory == null) {
-          Logger.addDataReceiver(new WPILOGWriter("/U/logs"));
+          wpilogWriter = new WPILOGWriter(); // "/U/logs", compressed .wpilogxz
+          Logger.addDataReceiver(wpilogWriter);
+          // Only with the standard writer: rotated segments repeat held values, which would
+          // duplicate chunks of an embedded .hoot file.
+          Logger.setVendorLogDirectory(VENDOR_LOG_DIRECTORY);
         } else {
           // Explicit experimental opt-in selects one file writer, avoiding duplicate USB writes.
           addTestHubRecording(recordingDirectory);
@@ -88,12 +101,22 @@ public class Robot extends LoggedRobot {
         setUseTiming(false); // Run as fast as possible
         String logPath = LogFileUtil.findReplayLog();
         Logger.setReplaySource(new WPILOGReader(logPath));
-        Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
+        Logger.addDataReceiver(
+            new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")).withNoCompression());
         break;
     }
 
     // Start AdvantageKit logger
     Logger.start();
+
+    if (wpilogWriter != null) {
+      SignalLogger.setPath(VENDOR_LOG_DIRECTORY);
+      SignalLogger.start();
+    }
+
+    // Warn about command loop overruns at LoggedRobot's threshold (4x the loop period)
+    CommandScheduler.getInstance().setPeriod(0.08);
+    logActiveCommands();
 
     // Instantiate our RobotContainer. This will perform all our button bindings,
     // and put our autonomous chooser on the dashboard.
@@ -105,6 +128,27 @@ public class Robot extends LoggedRobot {
             hubStatus.bootId(),
             Boolean.getBoolean("frc.testHubMarkersEnabled"),
             NetworkTableInstance.getDefault());
+  }
+
+  /** Records Commands/<name> as true while any command with that name is running. */
+  private static void logActiveCommands() {
+    Map<String, Integer> counts = new HashMap<>();
+    BiConsumer<Command, Integer> update =
+        (command, change) ->
+            Logger.recordOutput(
+                "Commands/" + command.getName(),
+                counts.merge(command.getName(), change, Integer::sum) > 0);
+    var scheduler = CommandScheduler.getInstance();
+    scheduler.onCommandInitialize(command -> update.accept(command, 1));
+    scheduler.onCommandFinish(command -> update.accept(command, -1));
+    scheduler.onCommandInterrupt(command -> update.accept(command, -1));
+  }
+
+  /** USB log state for the Test Hub. "writing" means the file is open, not that it is verified. */
+  private String usbWriteHealth() {
+    if (wpilogWriter == null) return "unavailable";
+    if (wpilogWriter.getFailedFault()) return "failed";
+    return wpilogWriter.getFileFault() ? "waiting_for_usb" : "writing";
   }
 
   /** This function is called periodically during all modes. */
@@ -123,7 +167,7 @@ public class Robot extends LoggedRobot {
 
     // Passive Test Hub status, recording health and note markers
     var health = testHubRecording == null ? null : testHubRecording.health();
-    hubStatus.periodic(health == null ? null : health.activeSegmentId());
+    hubStatus.periodic(health == null ? null : health.activeSegmentId(), usbWriteHealth());
     testHubMarkers.periodic();
     if (health != null) { // One snapshot only; the scheduler performs no file I/O.
       Logger.recordOutput("TestHubRecording/WriteState", health.writeState());
@@ -141,7 +185,7 @@ public class Robot extends LoggedRobot {
 
   /** This function is called once when the robot is disabled. */
   @Override
-  public void disabledInit() {}
+  public void disabledStart() {}
 
   /** This function is called periodically when disabled. */
   @Override
@@ -149,7 +193,7 @@ public class Robot extends LoggedRobot {
 
   /** This autonomous runs the autonomous command selected by your {@link RobotContainer} class. */
   @Override
-  public void autonomousInit() {
+  public void autonomousStart() {
     autonomousCommand = robotContainer.getAutonomousCommand();
 
     // schedule the autonomous command (example)
@@ -164,7 +208,7 @@ public class Robot extends LoggedRobot {
 
   /** This function is called once when teleop is enabled. */
   @Override
-  public void teleopInit() {
+  public void teleopStart() {
     // This makes sure that the autonomous stops running when
     // teleop starts running. If you want the autonomous to
     // continue until interrupted by another command, remove
@@ -180,7 +224,7 @@ public class Robot extends LoggedRobot {
 
   /** This function is called once when test mode is enabled. */
   @Override
-  public void utilityInit() {
+  public void utilityStart() {
     // Cancels all running commands at the start of test mode.
     CommandScheduler.getInstance().cancelAll();
   }
@@ -191,7 +235,7 @@ public class Robot extends LoggedRobot {
 
   /** This function is called once when the robot is first started up. */
   @Override
-  public void simulationInit() {}
+  public void simulationStart() {}
 
   /** This function is called periodically whilst in simulation. */
   @Override

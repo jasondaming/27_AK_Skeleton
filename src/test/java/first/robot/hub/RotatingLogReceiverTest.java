@@ -113,7 +113,7 @@ class RotatingLogReceiverTest {
     boolean more;
     do {
       more = source.updateTable(current);
-      if (current.getTimestamp() > 0) cycles.add(LogTable.clone(current));
+      if (current.getTimestampNanos() > 0) cycles.add(LogTable.clone(current));
     } while (more);
     return cycles;
   }
@@ -471,7 +471,7 @@ class RotatingLogReceiverTest {
     second.put("Inputs/Dynamic", new LogTable.LogValue(new byte[] {2, 0, 0, 0}, "struct:Dynamic"));
     r.putTable(second);
     var third = LogTable.clone(second);
-    third.setTimestamp(60_000_000L);
+    third.setTimestampNanos(60_000_000L);
     third.put("RealOutputs/TestHub/Sequence", 3L);
     third.put("RealOutputs/TestHub/RobotMonotonicNs", 9007199314740993L);
     third.put(

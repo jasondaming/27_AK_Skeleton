@@ -61,7 +61,7 @@ class TestHubStatusIntegrationTest {
             nt.getStringTopic("/Telemetry/TestHub/ConfigurationSnapshot").subscribe("")) {
       tick(robot);
       String before = status.get();
-      assertTrue(before.contains("\"enabled\":false"));
+      assertTrue(before.contains("\"enabled\":false"), before);
       assertTrue(before.contains("\"transfer_allowed\":true"));
       assertTrue(before.contains("\"runtime_mode\":\"SIM\""));
       assertTrue(before.contains("\"run_id\":null"));

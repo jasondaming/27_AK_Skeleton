@@ -42,7 +42,7 @@ public final class TestHubStatus {
     Logger.recordMetadata("RobotId", state.robotId);
     Logger.recordMetadata("BootId", state.bootId);
     Logger.recordMetadata("RuntimeMode", state.runtimeMode);
-    Logger.recordMetadata("FieldFrame", "2026-REBUILT-blue-origin");
+    Logger.recordMetadata("FieldFrame", "wpilib-2027-field-center-x-toward-blue");
     Logger.recordMetadata("HubSchemaVersion", "1");
   }
 
@@ -57,11 +57,11 @@ public final class TestHubStatus {
 
   /** Called after normal scheduler work; still called during every disabled loop. */
   public void periodic() {
-    periodic(null);
+    periodic(null, "unavailable");
   }
 
   /** The receiver's immutable snapshot identifies the file currently being written. */
-  public void periodic(String activeSegmentId) {
+  public void periodic(String activeSegmentId, String usbWriteHealth) {
     boolean replay = Constants.currentMode == Constants.Mode.REPLAY;
     boolean known =
         !replay && RobotState.isDSAttached() && RobotState.getRobotMode() != RobotMode.UNKNOWN;
@@ -98,7 +98,8 @@ public final class TestHubStatus {
       Telemetry.log("TestHub/ConfigurationSnapshot", canonical);
     }
     boolean queueFault = Logger.getReceiverQueueFault();
-    String json = state.json(queueFault, configHash, configRevision, activeSegmentId);
+    String json =
+        state.json(queueFault, configHash, configRevision, activeSegmentId, usbWriteHealth);
     // Atomic envelope avoids mixing independently arriving mode/generation topics.
     Telemetry.log("TestHub/Status", json);
     Logger.recordOutput("TestHub/Status", json);
@@ -120,7 +121,7 @@ public final class TestHubStatus {
     Logger.recordOutput("TestHub/ConfigurationSHA256", configHash);
     Logger.recordOutput("TestHub/ConfigurationRevision", configRevision);
     Logger.recordOutput("TestHub/LoggerQueueFault", queueFault);
-    Logger.recordOutput("TestHub/UsbWriteHealth", "unavailable");
+    Logger.recordOutput("TestHub/UsbWriteHealth", usbWriteHealth);
   }
 
   /** Pure lifecycle state so transitions can be checked without running any robot behavior. */
@@ -170,11 +171,15 @@ public final class TestHubStatus {
     }
 
     public String json(boolean queueFault, String configHash, long configRevision) {
-      return json(queueFault, configHash, configRevision, null);
+      return json(queueFault, configHash, configRevision, null, "unavailable");
     }
 
     public String json(
-        boolean queueFault, String configHash, long configRevision, String activeSegmentId) {
+        boolean queueFault,
+        String configHash,
+        long configRevision,
+        String activeSegmentId,
+        String usbWriteHealth) {
       return "{\"schema_version\":1,\"robot_id\":"
           + HubIdentity.quote(robotId)
           + ",\"boot_id\":"
@@ -201,7 +206,8 @@ public final class TestHubStatus {
           + HubIdentity.quote(runtimeMode)
           + ",\"logger_queue_fault\":"
           + queueFault
-          + ",\"usb_write_health\":\"unavailable\""
+          + ",\"usb_write_health\":"
+          + HubIdentity.quote(usbWriteHealth)
           + ",\"configuration_sha256\":"
           + HubIdentity.quote(configHash)
           + ",\"configuration_revision\":"
